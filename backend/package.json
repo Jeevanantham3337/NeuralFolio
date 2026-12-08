@@ -1,0 +1,30 @@
+{
+    "name": "portfolio-backend",
+    "version": "1.0.0",
+    "description": "Database schema, migrations and admin/seed scripts",
+    "scripts": {
+        "db:generate": "drizzle-kit generate",
+        "db:migrate": "tsx scripts/migrate.ts",
+        "db:seed": "tsx scripts/seed.ts",
+        "db:create-admin": "tsx scripts/create-admin.ts",
+        "db:studio": "drizzle-kit studio",
+        "typecheck": "tsc --noEmit",
+        "db:verify": "tsx scripts/verify-schema.ts",
+        "db:sync-schema": "tsx scripts/sync-schema.ts"
+    },
+    "dependencies": {
+        "@node-rs/argon2": "^2.2.2",
+        "dotenv": "^18.0.10",
+        "drizzle-orm": "^0.45.4",
+        "postgres": "^4.2.0",
+        "zod": "^4.6.7"
+    },
+    "devDependencies": {
+        "@types/node": "^26.6.11",
+        "drizzle-kit": "^0.31.11",
+        "tsx": "^4.23.15",
+        "typescript": "^7.0.2"
+    },
+    "private": true,
+    "type": "module"
+}
