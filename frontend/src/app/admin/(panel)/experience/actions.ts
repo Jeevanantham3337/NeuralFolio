@@ -96,28 +96,42 @@ export async function saveExperience(_prev: ActionState, fd: FormData): Promise<
         expId = row.id;
       }
 
-      await tx.delete(experienceResponsibilities).where(eq(experienceResponsibilities.experienceId, expId));
-      await tx.delete(experienceAchievements).where(eq(experienceAchievements.experienceId, expId));
-      await tx.delete(experienceTechnologies).where(eq(experienceTechnologies.experienceId, expId));
+      // Independent statements on the same transaction connection: postgres.js pipelines them,
+      // so this is 2 network round trips instead of 6 (matters when the DB is far from the function).
+      await Promise.all([
+        tx.delete(experienceResponsibilities).where(eq(experienceResponsibilities.experienceId, expId)),
+        tx.delete(experienceAchievements).where(eq(experienceAchievements.experienceId, expId)),
+        tx.delete(experienceTechnologies).where(eq(experienceTechnologies.experienceId, expId)),
+      ]);
+      const inserts = [];
       if (d.responsibilities.length) {
-        await tx
-          .insert(experienceResponsibilities)
-          .values(d.responsibilities.map((text, i) => ({ experienceId: expId, text, sortOrder: i })));
+        inserts.push(
+          tx
+            .insert(experienceResponsibilities)
+            .values(d.responsibilities.map((text, i) => ({ experienceId: expId, text, sortOrder: i }))),
+        );
       }
       if (d.achievements.length) {
-        await tx
-          .insert(experienceAchievements)
-          .values(d.achievements.map((text, i) => ({ experienceId: expId, text, sortOrder: i })));
+        inserts.push(
+          tx
+            .insert(experienceAchievements)
+            .values(d.achievements.map((text, i) => ({ experienceId: expId, text, sortOrder: i }))),
+        );
       }
       if (d.technologies.length) {
-        await tx
-          .insert(experienceTechnologies)
-          .values(d.technologies.map((name, i) => ({ experienceId: expId, name, sortOrder: i })));
+        inserts.push(
+          tx
+            .insert(experienceTechnologies)
+            .values(d.technologies.map((name, i) => ({ experienceId: expId, name, sortOrder: i }))),
+        );
       }
+      await Promise.all(inserts);
     });
   } catch (e) {
     if (e instanceof NotFoundError) return { error: "This experience no longer exists." };
-    throw e;
+    // Surface the real cause in Vercel runtime logs and keep the form (and typed input) alive.
+    console.error("[saveExperience] failed:", e instanceof Error ? (e.cause ?? e) : e);
+    return { error: "Couldn't save right now. Please try again in a moment." };
   }
 
   revalidatePublic();
