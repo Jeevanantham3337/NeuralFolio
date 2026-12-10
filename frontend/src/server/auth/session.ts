@@ -54,13 +54,23 @@ export async function destroySession() {
 export const getAdmin = cache(async (): Promise<AdminUser | null> => {
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
   if (!token || token.length > 128) return null;
-  const [row] = await db
-    .select({ id: adminUsers.id, email: adminUsers.email })
-    .from(adminSessions)
-    .innerJoin(adminUsers, eq(adminUsers.id, adminSessions.userId))
-    .where(and(eq(adminSessions.tokenHash, hashToken(token)), gt(adminSessions.expiresAt, sql`now()`)))
-    .limit(1);
-  return row ?? null;
+  const lookup = () =>
+    db
+      .select({ id: adminUsers.id, email: adminUsers.email })
+      .from(adminSessions)
+      .innerJoin(adminUsers, eq(adminUsers.id, adminSessions.userId))
+      .where(and(eq(adminSessions.tokenHash, hashToken(token)), gt(adminSessions.expiresAt, sql`now()`)))
+      .limit(1);
+  let rows: Awaited<ReturnType<typeof lookup>>;
+  try {
+    rows = await lookup();
+  } catch (e) {
+    // Pooled sockets can go stale while a serverless function is frozen. Log the real cause
+    // (Drizzle hides it behind "Failed query") and retry once on a fresh connection.
+    console.error("[getAdmin] session lookup failed, retrying:", e instanceof Error ? (e.cause ?? e) : e);
+    rows = await lookup();
+  }
+  return rows[0] ?? null;
 });
 
 /**
