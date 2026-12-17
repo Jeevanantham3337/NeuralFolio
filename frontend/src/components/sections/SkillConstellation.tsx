@@ -34,16 +34,16 @@ export function SkillConstellation({ graph }: { graph: SkillGraph }) {
   const model = useMemo(() => {
     const n = groups.length;
     const extra = Math.max(0, n - 6) * 60;
-    const W = 1000 + extra;
-    const H = 640 + extra * 0.6;
+    const W = 1240 + extra;
+    const H = 800 + extra * 0.6;
     const cx = W / 2;
     const cy = H / 2;
-    const rx = n <= 1 ? 0 : 300 + extra * 0.5;
-    const ry = n <= 1 ? 0 : 185 + extra * 0.3;
+    const rx = n <= 1 ? 0 : 390 + extra * 0.5;
+    const ry = n <= 1 ? 0 : 250 + extra * 0.3;
 
     const hubs = groups.map((g, i) => {
       const a = -Math.PI / 2 + (i * 2 * Math.PI) / Math.max(n, 1);
-      return { id: g.id, name: g.name, x: cx + Math.cos(a) * rx, y: cy + Math.sin(a) * ry, color: COLORS[i % COLORS.length] };
+      return { id: g.id, name: g.name, x: cx + Math.cos(a) * rx, y: cy + Math.sin(a) * ry, color: COLORS[i % COLORS.length], labelDy: 96 };
     });
 
     const placed = new Map<string, Placed>();
@@ -54,8 +54,15 @@ export function SkillConstellation({ graph }: { graph: SkillGraph }) {
         const ring = Math.floor(j / cap);
         const idx = j % cap;
         const inRing = Math.min(cap, g.skills.length - ring * cap);
-        const r = (inRing === 1 && ring === 0 ? 0 : 62) + ring * 46;
-        const a = (2 * Math.PI * idx) / inRing + gi * 0.7 + ring * (Math.PI / inRing);
+        const r = (inRing === 1 && ring === 0 ? 0 : 105) + ring * 60;
+        // Fan skills around the hub, leaving the bottom free for the category label.
+        const gap = (55 * Math.PI) / 180;
+        const start = Math.PI / 2 + gap;
+        const sweep = 2 * Math.PI - 2 * gap;
+        const a =
+          inRing === 1
+            ? -Math.PI / 2
+            : start + (sweep * idx) / (inRing - 1) + (ring % 2 ? sweep / (2 * (inRing - 1)) : 0);
         const ca = Math.cos(a);
         const sa = Math.sin(a);
         placed.set(s.id, {
@@ -227,8 +234,8 @@ export function SkillConstellation({ graph }: { graph: SkillGraph }) {
                 >
                   <circle cx={h.x} cy={h.y} r={26} fill={h.color} opacity={0.12} />
                   <circle cx={h.x} cy={h.y} r={9} fill={h.color} stroke="transparent" strokeWidth={2} />
-                  <text x={h.x} y={h.y + 42} textAnchor="middle" fontSize={12} fill="#e8ebf3" className="pointer-events-none select-none font-mono uppercase" letterSpacing={1.2}>
-                    {truncate(h.name, 18)}
+                  <text x={h.x} y={h.y + h.labelDy} textAnchor="middle" fontSize={11} fill="#e8ebf3" className="pointer-events-none select-none font-mono uppercase" letterSpacing={1}>
+                    {truncate(h.name, 30)}
                   </text>
                 </g>
               );
@@ -257,18 +264,40 @@ export function SkillConstellation({ graph }: { graph: SkillGraph }) {
                   className="cursor-pointer outline-none transition-opacity duration-300"
                 >
                   <circle cx={p.x} cy={p.y} r={16} fill="transparent" />
-                  <circle
-                    cx={p.x}
-                    cy={p.y}
-                    r={isActive || isSel ? 7 : 5}
-                    fill={hub.color}
-                    stroke={isSel ? "#fff" : "transparent"}
-                    strokeWidth={1.5}
-                    className="transition-all duration-200"
-                  />
+                  {p.node.iconUrl ? (
+                    <>
+                      <circle
+                        cx={p.x}
+                        cy={p.y}
+                        r={isActive || isSel ? 15 : 13}
+                        fill="#e8ebf3"
+                        stroke={isSel ? "#fff" : hub.color}
+                        strokeWidth={1.5}
+                        className="transition-all duration-200"
+                      />
+                      <image
+                        href={p.node.iconUrl}
+                        x={p.x - 9}
+                        y={p.y - 9}
+                        width={18}
+                        height={18}
+                        preserveAspectRatio="xMidYMid meet"
+                      />
+                    </>
+                  ) : (
+                    <circle
+                      cx={p.x}
+                      cy={p.y}
+                      r={isActive || isSel ? 7 : 5}
+                      fill={hub.color}
+                      stroke={isSel ? "#fff" : "transparent"}
+                      strokeWidth={1.5}
+                      className="transition-all duration-200"
+                    />
+                  )}
                   <text
-                    x={p.x + p.dx}
-                    y={p.y + p.dy}
+                    x={p.x + p.dx + (p.node.iconUrl ? (p.anchor === "start" ? 8 : p.anchor === "end" ? -8 : 0) : 0)}
+                    y={p.y + p.dy + (p.node.iconUrl && p.anchor === "middle" ? (p.dy > 0 ? 10 : -8) : 0)}
                     textAnchor={p.anchor}
                     fontSize={12}
                     fill={isActive || isSel ? "#fff" : "#cbd5e1"}

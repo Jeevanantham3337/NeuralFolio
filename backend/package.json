@@ -6,6 +6,7 @@
         "db:generate": "drizzle-kit generate",
         "db:migrate": "tsx scripts/migrate.ts",
         "db:seed": "tsx scripts/seed.ts",
+        "db:skill-icons": "tsx scripts/upload-skill-icons.ts",
         "db:create-admin": "tsx scripts/create-admin.ts",
         "db:studio": "drizzle-kit studio",
         "typecheck": "tsc --noEmit",

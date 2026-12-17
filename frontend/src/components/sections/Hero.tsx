@@ -5,9 +5,25 @@ import type { PublicProfile } from "@/server/content";
 
 export function Hero({ profile }: { profile: PublicProfile }) {
   return (
-    <section id="top" className="relative flex min-h-screen items-center justify-center overflow-hidden bg-grid">
+    <section id="top" className="relative flex min-h-screen items-center justify-center overflow-hidden">
       <HeroScene />
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_30%,#0b0d12_80%)]" />
+      {/* Grid and vignette both fade out toward the bottom so the hero blends into the next section. */}
+      <div
+        aria-hidden
+        className="bg-grid pointer-events-none absolute inset-0"
+        style={{
+          maskImage: "linear-gradient(to bottom, #000 40%, transparent 95%)",
+          WebkitMaskImage: "linear-gradient(to bottom, #000 40%, transparent 95%)",
+        }}
+      />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_30%,#0b0d12_80%)]"
+        style={{
+          maskImage: "linear-gradient(to bottom, #000 35%, transparent 90%)",
+          WebkitMaskImage: "linear-gradient(to bottom, #000 35%, transparent 90%)",
+        }}
+      />
       <div className="relative z-10 mx-auto max-w-3xl px-5 text-center">
         <Reveal>
           <p className="font-mono text-xs uppercase tracking-[0.3em] text-cyan">{profile.title}</p>

@@ -1,6 +1,7 @@
 import { Section } from "@/components/ui/Section";
 import { Reveal } from "@/components/ui/Reveal";
 import { SkillConstellation } from "@/components/sections/SkillConstellation";
+import { SkillGroups } from "@/components/sections/SkillGroups";
 import { ExperienceTimeline } from "@/components/sections/ExperienceTimeline";
 import type {
   SkillGraph,
@@ -12,11 +13,14 @@ import type {
 
 type Items<T extends (...a: never[]) => Promise<unknown>> = Awaited<ReturnType<T>>;
 
+// Set to true once logos are ready to switch back to the constellation graph.
+const USE_SKILL_GRAPH = true;
+
 export function Skills({ graph }: { graph: SkillGraph }) {
   if (graph.groups.length === 0) return null;
   return (
     <Section id="skills" eyebrow="02 / Skills" title="Technical skills">
-      <SkillConstellation graph={graph} />
+      {USE_SKILL_GRAPH ? <SkillConstellation graph={graph} /> : <SkillGroups graph={graph} />}
     </Section>
   );
 }
